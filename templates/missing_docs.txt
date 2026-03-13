@@ -1,0 +1,10 @@
+Spoštovani {name},
+
+Ob pregledu dokumentacije smo ugotovili, da nam manjkajo naslednji dokumenti:
+
+{missing_items}
+
+Prosimo, da manjkajoče dokumente posredujete v najkrajšem možnem času.
+
+Lep pozdrav
+Računovodstvo
