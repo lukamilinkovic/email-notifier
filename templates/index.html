@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Email Notifier</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:       #0f0f10;
+    --surface:  #18181b;
+    --border:   #2a2a2e;
+    --border2:  #3a3a3f;
+    --text:     #e8e8ea;
+    --muted:    #78787e;
+    --accent:   #6ee7b7;
+    --accent2:  #34d399;
+    --warn:     #fbbf24;
+    --danger:   #f87171;
+    --sent:     #6ee7b7;
+    --mono:     'DM Mono', monospace;
+    --sans:     'DM Sans', sans-serif;
+    --radius:   10px;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  /* ── Layout ── */
+  .shell {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    grid-template-rows: 56px 1fr;
+    min-height: 100vh;
+  }
+
+  /* ── Header ── */
+  header {
+    grid-column: 1 / -1;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 28px;
+    gap: 10px;
+  }
+  .logo-dot {
+    width: 8px; height: 8px;
+    background: var(--accent);
+    border-radius: 50%;
+    box-shadow: 0 0 8px var(--accent);
+  }
+  header h1 {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    color: var(--text);
+  }
+  header span {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    margin-left: 4px;
+  }
+
+  /* ── Sidebar ── */
+  nav {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 20px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .nav-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    padding: 4px 20px 8px;
+    text-transform: uppercase;
+  }
+  nav a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 20px;
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 400;
+    border-left: 2px solid transparent;
+    transition: all 0.15s;
+    cursor: pointer;
+  }
+  nav a:hover, nav a.active {
+    color: var(--text);
+    border-left-color: var(--accent);
+    background: rgba(110,231,183,0.05);
+  }
+  nav a .icon { width: 16px; text-align: center; font-size: 14px; }
+
+  /* ── Main ── */
+  main {
+    padding: 32px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  /* ── Sections ── */
+  .section { display: none; flex-direction: column; gap: 20px; }
+  .section.active { display: flex; }
+
+  .section-title {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 24px;
+  }
+  .card-title {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    margin-bottom: 14px;
+  }
+
+  /* ── Upload zone ── */
+  .upload-zone {
+    border: 1.5px dashed var(--border2);
+    border-radius: var(--radius);
+    padding: 40px 24px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+  }
+  .upload-zone:hover, .upload-zone.drag { border-color: var(--accent); background: rgba(110,231,183,0.04); }
+  .upload-zone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .upload-icon { font-size: 28px; margin-bottom: 10px; }
+  .upload-zone p { color: var(--muted); font-size: 13px; }
+  .upload-zone strong { color: var(--accent); }
+  .upload-status { font-family: var(--mono); font-size: 12px; margin-top: 10px; }
+
+  /* ── Customer table ── */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 8px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+  td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+
+  .badge {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-weight: 500;
+  }
+  .badge-ok  { background: rgba(110,231,183,0.12); color: var(--accent); }
+  .badge-warn { background: rgba(251,191,36,0.12); color: var(--warn); }
+  .missing-list { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+  .tag {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 4px;
+    background: rgba(248,113,113,0.1);
+    color: var(--danger);
+    border: 1px solid rgba(248,113,113,0.2);
+  }
+
+  /* ── Controls ── */
+  .controls { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+
+  .select {
+    background: var(--bg);
+    border: 1px solid var(--border2);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 13px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    outline: none;
+    cursor: pointer;
+  }
+  .select:focus { border-color: var(--accent); }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 18px;
+    border-radius: 8px;
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    border: none;
+    transition: all 0.15s;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: #0a1a13;
+  }
+  .btn-primary:hover { background: var(--accent2); }
+  .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .btn-ghost {
+    background: transparent;
+    border: 1px solid var(--border2);
+    color: var(--muted);
+  }
+  .btn-ghost:hover { border-color: var(--text); color: var(--text); }
+
+  .toggle-wrap { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+  .toggle {
+    position: relative; width: 36px; height: 20px;
+    background: var(--border2); border-radius: 10px; cursor: pointer;
+    transition: background 0.2s;
+  }
+  .toggle input { opacity: 0; position: absolute; }
+  .toggle-knob {
+    position: absolute; top: 3px; left: 3px;
+    width: 14px; height: 14px;
+    background: var(--muted); border-radius: 50%;
+    transition: all 0.2s;
+  }
+  .toggle input:checked ~ .toggle-knob { left: 19px; background: #0a1a13; }
+  .toggle:has(input:checked) { background: var(--accent); }
+
+  /* ── Send progress ── */
+  .progress-wrap { display: none; flex-direction: column; gap: 12px; }
+  .progress-wrap.visible { display: flex; }
+  .progress-bar-bg {
+    height: 4px; background: var(--border);
+    border-radius: 2px; overflow: hidden;
+  }
+  .progress-bar { height: 100%; background: var(--accent); width: 0%; transition: width 0.3s; border-radius: 2px; }
+
+  .stats { display: flex; gap: 20px; }
+  .stat { text-align: center; }
+  .stat-num { font-family: var(--mono); font-size: 22px; font-weight: 500; }
+  .stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+  .stat-sent .stat-num { color: var(--sent); }
+  .stat-failed .stat-num { color: var(--danger); }
+  .stat-skipped .stat-num { color: var(--warn); }
+
+  .send-log {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    max-height: 260px;
+    overflow-y: auto;
+    font-family: var(--mono);
+    font-size: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .log-line { display: flex; gap: 10px; align-items: baseline; }
+  .log-line .ll-status { font-weight: 500; min-width: 56px; }
+  .log-line .ll-name { color: var(--text); }
+  .log-line .ll-email { color: var(--muted); }
+  .ll-sent { color: var(--sent); }
+  .ll-failed { color: var(--danger); }
+  .ll-dry { color: var(--warn); }
+  .ll-skipped { color: var(--muted); }
+
+  /* ── Preview ── */
+  .preview-list { display: flex; flex-direction: column; gap: 12px; }
+  .preview-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .preview-header {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  .preview-meta { font-size: 12px; color: var(--muted); font-family: var(--mono); }
+  .preview-meta strong { color: var(--text); font-weight: 500; }
+  .preview-subject { font-size: 12px; color: var(--muted); }
+  .preview-body {
+    padding: 14px 16px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+    white-space: pre-wrap;
+    line-height: 1.7;
+  }
+
+  /* ── Logs table ── */
+  .log-status-sent  { color: var(--sent); font-family: var(--mono); font-size: 11px; }
+  .log-status-failed { color: var(--danger); font-family: var(--mono); font-size: 11px; }
+  .ts { color: var(--muted); font-family: var(--mono); font-size: 11px; }
+
+  /* ── Empty state ── */
+  .empty {
+    text-align: center;
+    padding: 48px 24px;
+    color: var(--muted);
+  }
+  .empty-icon { font-size: 32px; margin-bottom: 12px; }
+  .empty p { font-size: 13px; }
+
+  /* ── Toast ── */
+  #toast {
+    position: fixed; bottom: 24px; right: 24px;
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    padding: 12px 18px;
+    font-size: 13px;
+    font-family: var(--mono);
+    transform: translateY(80px);
+    opacity: 0;
+    transition: all 0.25s;
+    z-index: 100;
+    max-width: 320px;
+  }
+  #toast.show { transform: translateY(0); opacity: 1; }
+  #toast.toast-ok { border-left: 3px solid var(--accent); }
+  #toast.toast-err { border-left: 3px solid var(--danger); }
+
+  .mode-select-wrap { display: flex; gap: 8px; }
+  .mode-btn {
+    padding: 7px 16px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-family: var(--sans);
+    cursor: pointer;
+    border: 1px solid var(--border2);
+    background: transparent;
+    color: var(--muted);
+    transition: all 0.15s;
+  }
+  .mode-btn.active { border-color: var(--accent); color: var(--accent); background: rgba(110,231,183,0.08); }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <header>
+    <div class="logo-dot"></div>
+    <h1>email-notifier</h1>
+    <span>/ dashboard</span>
+  </header>
+
+  <nav>
+    <div class="nav-label">Navigation</div>
+    <a class="active" onclick="show('customers', this)">
+      <span class="icon">⊞</span> Customers
+    </a>
+    <a onclick="show('send', this)">
+      <span class="icon">↗</span> Send
+    </a>
+    <a onclick="show('preview', this)">
+      <span class="icon">◎</span> Preview
+    </a>
+    <a onclick="show('logs', this); loadLogs()">
+      <span class="icon">≡</span> Logs
+    </a>
+  </nav>
+
+  <main>
+
+    <!-- ── Customers ── -->
+    <div id="sec-customers" class="section active">
+      <div class="section-title">customers</div>
+
+      <div class="card">
+        <div class="card-title">Excel file</div>
+        <div class="upload-zone" id="upload-zone">
+          <input type="file" accept=".xlsx,.xls" id="file-input" onchange="uploadFile(this)">
+          <div class="upload-icon">📂</div>
+          {% if has_file %}
+            <p>Current file: <strong>{{ excel_path }}</strong></p>
+            <p style="margin-top:6px">Drop a new file or click to replace</p>
+          {% else %}
+            <p>Drop your <strong>customers.xlsx</strong> here</p>
+            <p style="margin-top:4px">or click to browse</p>
+          {% endif %}
+          <div class="upload-status" id="upload-status"></div>
+        </div>
+      </div>
+
+      {% if load_error %}
+        <div class="card" style="border-color: rgba(248,113,113,0.3)">
+          <div style="color: var(--danger); font-family: var(--mono); font-size: 12px;">
+            ❌ {{ load_error }}
+          </div>
+        </div>
+      {% endif %}
+
+      {% if customers %}
+      <div class="card">
+        <div class="card-title">{{ customers|length }} customer{% if customers|length != 1 %}s{% endif %} loaded</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Status</th>
+                <th>Missing documents</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for c in customers %}
+              <tr>
+                <td>{{ c.name }}</td>
+                <td style="font-family: var(--mono); font-size: 12px; color: var(--muted)">{{ c.email }}</td>
+                <td>
+                  {% if c.has_missing %}
+                    <span class="badge badge-warn">⚠ missing</span>
+                  {% else %}
+                    <span class="badge badge-ok">✓ complete</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if c.missing %}
+                    <div class="missing-list">
+                      {% for m in c.missing %}
+                        <span class="tag">{{ m }}</span>
+                      {% endfor %}
+                    </div>
+                  {% else %}
+                    <span style="color: var(--muted); font-size: 12px">—</span>
+                  {% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      {% elif has_file %}
+        <div class="card">
+          <div class="empty">
+            <div class="empty-icon">📋</div>
+            <p>No customers found in the Excel file.</p>
+          </div>
+        </div>
+      {% else %}
+        <div class="card">
+          <div class="empty">
+            <div class="empty-icon">📂</div>
+            <p>Upload a customers.xlsx file to get started.</p>
+          </div>
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- ── Send ── -->
+    <div id="sec-send" class="section">
+      <div class="section-title">send emails</div>
+
+      <div class="card">
+        <div class="card-title">Options</div>
+        <div class="controls">
+          <div class="mode-select-wrap">
+            <button class="mode-btn active" id="mode-reminder" onclick="setMode('reminder')">Reminder</button>
+            <button class="mode-btn" id="mode-initial" onclick="setMode('initial')">Initial notice</button>
+          </div>
+          <label class="toggle-wrap">
+            <div class="toggle">
+              <input type="checkbox" id="dry-run-toggle">
+              <div class="toggle-knob"></div>
+            </div>
+            Dry run
+          </label>
+          <button class="btn btn-primary" id="send-btn" onclick="startSend()">
+            ↗ Send emails
+          </button>
+        </div>
+      </div>
+
+      <div class="card progress-wrap" id="progress-wrap">
+        <div class="stats">
+          <div class="stat stat-sent">
+            <div class="stat-num" id="stat-sent">0</div>
+            <div class="stat-label">Sent</div>
+          </div>
+          <div class="stat stat-skipped">
+            <div class="stat-num" id="stat-skipped">0</div>
+            <div class="stat-label">Skipped</div>
+          </div>
+          <div class="stat stat-failed">
+            <div class="stat-num" id="stat-failed">0</div>
+            <div class="stat-label">Failed</div>
+          </div>
+        </div>
+        <div class="progress-bar-bg"><div class="progress-bar" id="progress-bar"></div></div>
+        <div class="send-log" id="send-log"></div>
+      </div>
+    </div>
+
+    <!-- ── Preview ── -->
+    <div id="sec-preview" class="section">
+      <div class="section-title">preview emails</div>
+      <div class="card">
+        <div class="card-title">Preview mode</div>
+        <div class="controls">
+          <div class="mode-select-wrap">
+            <button class="mode-btn active" id="prev-mode-reminder" onclick="setPreviewMode('reminder')">Reminder</button>
+            <button class="mode-btn" id="prev-mode-initial" onclick="setPreviewMode('initial')">Initial notice</button>
+          </div>
+          <button class="btn btn-ghost" onclick="loadPreview()">↻ Refresh</button>
+        </div>
+      </div>
+      <div id="preview-list" class="preview-list"></div>
+    </div>
+
+    <!-- ── Logs ── -->
+    <div id="sec-logs" class="section">
+      <div class="section-title">send logs</div>
+      <div class="card">
+        <div class="table-wrap">
+          <table id="logs-table">
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Mode</th>
+                <th>Missing</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="logs-body">
+              <tr><td colspan="6"><div class="empty"><p>Loading...</p></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<div id="toast"></div>
+
+<script>
+  let currentMode = 'reminder';
+  let previewMode = 'reminder';
+  let polling = null;
+  let totalCustomers = {{ customers|length }};
+
+  // ── Navigation ──
+  function show(id, el) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('nav a').forEach(a => a.classList.remove('active'));
+    document.getElementById('sec-' + id).classList.add('active');
+    el.classList.add('active');
+    if (id === 'preview') loadPreview();
+  }
+
+  // ── Mode ──
+  function setMode(m) {
+    currentMode = m;
+    document.getElementById('mode-reminder').classList.toggle('active', m === 'reminder');
+    document.getElementById('mode-initial').classList.toggle('active', m === 'initial');
+  }
+
+  function setPreviewMode(m) {
+    previewMode = m;
+    document.getElementById('prev-mode-reminder').classList.toggle('active', m === 'reminder');
+    document.getElementById('prev-mode-initial').classList.toggle('active', m === 'initial');
+    loadPreview();
+  }
+
+  // ── Upload ──
+  const zone = document.getElementById('upload-zone');
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('drag'));
+  zone.addEventListener('drop', e => {
+    e.preventDefault();
+    zone.classList.remove('drag');
+    const file = e.dataTransfer.files[0];
+    if (file) doUpload(file);
+  });
+
+  function uploadFile(input) {
+    if (input.files[0]) doUpload(input.files[0]);
+  }
+
+  async function doUpload(file) {
+    const status = document.getElementById('upload-status');
+    status.style.color = 'var(--muted)';
+    status.textContent = 'Uploading...';
+    const fd = new FormData();
+    fd.append('file', file);
+    try {
+      const res = await fetch('/upload', { method: 'POST', body: fd });
+      const data = await res.json();
+      if (data.ok) {
+        toast('File uploaded — reloading...', 'ok');
+        setTimeout(() => location.reload(), 800);
+      } else {
+        status.style.color = 'var(--danger)';
+        status.textContent = '❌ ' + data.error;
+      }
+    } catch(e) {
+      status.style.color = 'var(--danger)';
+      status.textContent = '❌ Upload failed';
+    }
+  }
+
+  // ── Send ──
+  async function startSend() {
+    const btn = document.getElementById('send-btn');
+    const dryRun = document.getElementById('dry-run-toggle').checked;
+    btn.disabled = true;
+    btn.textContent = 'Sending...';
+
+    document.getElementById('send-log').innerHTML = '';
+    document.getElementById('stat-sent').textContent = '0';
+    document.getElementById('stat-skipped').textContent = '0';
+    document.getElementById('stat-failed').textContent = '0';
+    document.getElementById('progress-bar').style.width = '0%';
+    document.getElementById('progress-wrap').classList.add('visible');
+
+    try {
+      const res = await fetch('/send', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ mode: currentMode, dry_run: dryRun })
+      });
+      const data = await res.json();
+      if (data.error) {
+        toast('❌ ' + data.error, 'err');
+        btn.disabled = false;
+        btn.textContent = '↗ Send emails';
+        return;
+      }
+      polling = setInterval(pollStatus, 600);
+    } catch(e) {
+      toast('❌ Request failed', 'err');
+      btn.disabled = false;
+      btn.textContent = '↗ Send emails';
+    }
+  }
+
+  async function pollStatus() {
+    try {
+      const res = await fetch('/status');
+      const s = await res.json();
+
+      document.getElementById('stat-sent').textContent = s.sent;
+      document.getElementById('stat-skipped').textContent = s.skipped;
+      document.getElementById('stat-failed').textContent = s.failed;
+
+      const total = s.sent + s.skipped + s.failed;
+      const pct = totalCustomers > 0 ? Math.min(100, Math.round(total / totalCustomers * 100)) : 0;
+      document.getElementById('progress-bar').style.width = pct + '%';
+
+      // Render new log lines
+      const logEl = document.getElementById('send-log');
+      logEl.innerHTML = s.log.map(l => {
+        if (l.status === 'sent')
+          return `<div class="log-line"><span class="ll-status ll-sent">SENT</span><span class="ll-name">${l.name}</span><span class="ll-email">&lt;${l.email}&gt;</span></div>`;
+        if (l.status === 'failed')
+          return `<div class="log-line"><span class="ll-status ll-failed">FAILED</span><span class="ll-name">${l.name}</span><span class="ll-email">${l.msg}</span></div>`;
+        if (l.status === 'dry')
+          return `<div class="log-line"><span class="ll-status ll-dry">DRY</span><span class="ll-name">${l.name}</span><span class="ll-email">&lt;${l.email}&gt;</span></div>`;
+        if (l.status === 'error')
+          return `<div class="log-line"><span class="ll-status ll-failed">ERROR</span><span class="ll-email">${l.msg}</span></div>`;
+        return '';
+      }).join('');
+      logEl.scrollTop = logEl.scrollHeight;
+
+      if (s.done) {
+        clearInterval(polling);
+        document.getElementById('progress-bar').style.width = '100%';
+        const btn = document.getElementById('send-btn');
+        btn.disabled = false;
+        btn.textContent = '↗ Send emails';
+        const dryRun = document.getElementById('dry-run-toggle').checked;
+        toast(dryRun ? `Dry run complete — ${s.sent + s.skipped} previewed` : `Done — ${s.sent} sent, ${s.failed} failed`, s.failed ? 'err' : 'ok');
+      }
+    } catch(e) {}
+  }
+
+  // ── Preview ──
+  async function loadPreview() {
+    const el = document.getElementById('preview-list');
+    el.innerHTML = '<div class="empty"><p>Loading...</p></div>';
+    try {
+      const res = await fetch('/preview?mode=' + previewMode);
+      const data = await res.json();
+      if (data.error) {
+        el.innerHTML = `<div class="card"><div class="empty"><p style="color:var(--danger)">${data.error}</p></div></div>`;
+        return;
+      }
+      if (!data.length) {
+        el.innerHTML = '<div class="card"><div class="empty"><div class="empty-icon">✓</div><p>No emails to send in this mode.</p></div></div>';
+        return;
+      }
+      el.innerHTML = data.map(p => `
+        <div class="preview-card">
+          <div class="preview-header">
+            <div class="preview-meta"><strong>${p.name}</strong> &lt;${p.email}&gt;</div>
+            <div class="preview-subject">${p.subject}</div>
+          </div>
+          <div class="preview-body">${escHtml(p.body)}</div>
+        </div>
+      `).join('');
+    } catch(e) {
+      el.innerHTML = '<div class="card"><div class="empty"><p style="color:var(--danger)">Failed to load preview.</p></div></div>';
+    }
+  }
+
+  // ── Logs ──
+  async function loadLogs() {
+    const tbody = document.getElementById('logs-body');
+    try {
+      const res = await fetch('/logs');
+      const rows = await res.json();
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="6"><div class="empty"><p>No logs yet.</p></div></td></tr>';
+        return;
+      }
+      tbody.innerHTML = rows.map(r => `
+        <tr>
+          <td class="ts">${r.timestamp}</td>
+          <td>${r.name}</td>
+          <td class="ts">${r.email}</td>
+          <td class="ts">${r.mode}</td>
+          <td class="ts">${r.missing || '—'}</td>
+          <td class="${r.status === 'SENT' ? 'log-status-sent' : 'log-status-failed'}">${r.status}</td>
+        </tr>
+      `).join('');
+    } catch(e) {
+      tbody.innerHTML = '<tr><td colspan="6"><div class="empty"><p style="color:var(--danger)">Failed to load logs.</p></div></td></tr>';
+    }
+  }
+
+  // ── Utils ──
+  function escHtml(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  let toastTimer;
+  function toast(msg, type) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.className = 'show toast-' + type;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.className = '', 3500);
+  }
+</script>
+</body>
+</html>
