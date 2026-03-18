@@ -1,3 +1,4 @@
+import re
 import sys
 import argparse
 from pathlib import Path
@@ -5,10 +6,12 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-from core.email_sender import EmailSender
+from core.email_sender import EmailSender, validate_email_env
 from core.logger import init_logs, log
 from core.message_builder import build_missing_docs_message, build_initial_notice_message
 from core.excel_reader import load_customers, get_missing_documents
+
+EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
 def parse_args():
@@ -38,12 +41,12 @@ def parse_args():
 
 
 def validate_env():
-    required = ["SMTP_SERVER", "EMAIL_USERNAME", "EMAIL_PASSWORD", "FROM_EMAIL"]
-    import os
-    missing = [k for k in required if not os.getenv(k)]
-    if missing:
-        print(f"❌ Missing environment variables: {', '.join(missing)}")
-        print("   Copy .env.example to .env and fill in your credentials.")
+    errors = validate_email_env()
+    if errors:
+        print("❌ Configuration errors in .env:")
+        for e in errors:
+            print(e)
+        print("\n   Copy .env.example to .env and fill in your credentials.")
         sys.exit(1)
 
 
@@ -55,32 +58,44 @@ def run(args):
     sender = EmailSender()
 
     if not args.dry_run:
-        sender.connect()
+        try:
+            sender.connect()
+        except Exception as e:
+            print(f"❌ Could not connect to SMTP server: {e}")
+            print(f"   Check SMTP_SERVER ({sender.smtp_server}) and SMTP_PORT ({sender.smtp_port}) in .env")
+            sys.exit(1)
 
     sent_count = 0
     skipped_count = 0
+    failed_count = 0
 
     try:
         for _, row in df.iterrows():
             name = str(row["Name"]).strip()
             email = str(row["Email"]).strip()
 
+            # Skip missing or invalid emails
             if not email or email.lower() == "nan":
                 print(f"⚠️  Skipped (no email): {name}")
                 skipped_count += 1
                 continue
 
+            if not EMAIL_RE.match(email):
+                print(f"⚠️  Skipped (invalid email '{email}'): {name}")
+                skipped_count += 1
+                continue
+
             if args.mode == "initial":
-                subject, body = build_initial_notice_message(name)
+                subject, body, html_body = build_initial_notice_message(name)
                 missing = []
 
             elif args.mode == "reminder":
                 missing = get_missing_documents(row)
                 if not missing:
-                    print(f"✓  No missing docs, skipping: {name}")
+                    print(f"✔  No missing docs, skipping: {name}")
                     skipped_count += 1
                     continue
-                subject, body = build_missing_docs_message(name, missing)
+                subject, body, html_body = build_missing_docs_message(name, missing)
 
             # Dry run — just print
             if args.dry_run:
@@ -91,14 +106,16 @@ def run(args):
                 continue
 
             # Actually send
-            status = sender.send(email, subject, body, name=name)
+            status = sender.send(email, subject, body, html_body=html_body, name=name)
             log(name, email, args.mode, missing, status)
 
-            icon = "✓" if status == "SENT" else "✗"
+            icon = "✔" if status == "SENT" else "✗"
             print(f"{icon}  {status}: {name} <{email}>")
 
             if status == "SENT":
                 sent_count += 1
+            else:
+                failed_count += 1
 
     finally:
         if not args.dry_run:
@@ -107,7 +124,9 @@ def run(args):
     if args.dry_run:
         print(f"\n✅ Dry run complete — no emails sent.")
     else:
-        print(f"\n✅ Done. Sent: {sent_count} | Skipped: {skipped_count}")
+        print(f"\n✅ Done. Sent: {sent_count} | Skipped: {skipped_count} | Failed: {failed_count}")
+        if failed_count:
+            print(f"   Check logs/notification_log.csv for details on failed sends.")
 
 
 if __name__ == "__main__":

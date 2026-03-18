@@ -2,12 +2,11 @@ Spoštovani {name},
 
 Želimo vas obvestiti, da prehajamo na bolj avtomatiziran način opomnikov za dostavo manjkajoče dokumentacije.
 
-- Če boste dokumente dostavili pravočasno, boste prejeli manj opomnikov – manj emailov, več miru in časa za kavo.
-- Če bo kaj manjkalo, vas bo sistem prijazno obvestil – hitro in enostavno.
+- Če boste dokumente dostavili pravočasno, boste prejeli manj opomnikov — manj emailov, več miru in časa za kavo.
+- Če bo kaj manjkalo, vas bo sistem prijazno obvestil — hitro in enostavno.
 - Če se zgodi, da ste dokumentacijo dostavili ravno isti dan, ko je bil poslan opomnik, se vam iskreno opravičujemo.
 
 Naš cilj? Da bo vse teklo gladko in brez nepotrebnih emailov.
-
 Hvala za sodelovanje!
 
 Lep pozdrav

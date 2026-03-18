@@ -70,12 +70,14 @@ class EmailSender:
             finally:
                 self.server = None
 
-    def _send_once(self, to_email: str, subject: str, body: str):
+    def _send_once(self, to_email: str, subject: str, body: str, html_body: str | None = None):
         msg = EmailMessage()
         msg["From"] = self.from_email
         msg["To"] = to_email
         msg["Subject"] = subject
         msg.set_content(body)
+        if html_body:
+            msg.add_alternative(html_body, subtype="html")
         self.server.send_message(msg)
 
     def _reconnect(self) -> bool:
@@ -89,13 +91,13 @@ class EmailSender:
             print(f"⚠️  Reconnect failed: {e}")
             return False
 
-    def send(self, to_email: str, subject: str, body: str, name: str = "") -> str:
+    def send(self, to_email: str, subject: str, body: str, html_body: str | None = None, name: str = "") -> str:
         """Send with retry logic. Returns 'SENT' or 'FAILED: <reason>'."""
         label = f"{name} " if name else ""
 
         for attempt in range(1, self.max_retries + 1):
             try:
-                self._send_once(to_email, subject, body)
+                self._send_once(to_email, subject, body, html_body)
                 time.sleep(self.throttle)
                 return "SENT"
 
@@ -103,7 +105,7 @@ class EmailSender:
                 # Reconnect and immediately retry in the same attempt slot
                 if self._reconnect():
                     try:
-                        self._send_once(to_email, subject, body)
+                        self._send_once(to_email, subject, body, html_body)
                         time.sleep(self.throttle)
                         return "SENT"
                     except Exception as e:

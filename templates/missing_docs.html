@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Manjkajoča dokumentacija</title>
+<style>
+  body {
+    margin: 0; padding: 0;
+    background-color: #f4f4f0;
+    font-family: 'Georgia', serif;
+    color: #1a1a1a;
+  }
+  .wrapper {
+    max-width: 580px;
+    margin: 40px auto;
+    background: #ffffff;
+    border-radius: 4px;
+    overflow: hidden;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  }
+  .header {
+    background: #1a1a1a;
+    padding: 32px 40px;
+  }
+  .header-label {
+    font-family: 'Courier New', monospace;
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: #888;
+    margin-bottom: 6px;
+  }
+  .header-title {
+    font-size: 20px;
+    font-weight: normal;
+    color: #ffffff;
+    letter-spacing: 0.01em;
+  }
+  .body {
+    padding: 36px 40px;
+  }
+  .greeting {
+    font-size: 16px;
+    color: #1a1a1a;
+    margin-bottom: 20px;
+  }
+  .intro {
+    font-size: 14px;
+    color: #444;
+    line-height: 1.75;
+    margin-bottom: 28px;
+  }
+  .doc-box {
+    background: #fafaf8;
+    border: 1px solid #e8e8e4;
+    border-left: 3px solid #1a1a1a;
+    border-radius: 3px;
+    padding: 20px 24px;
+    margin-bottom: 28px;
+  }
+  .doc-box-label {
+    font-family: 'Courier New', monospace;
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #888;
+    margin-bottom: 14px;
+  }
+  .doc-item {
+    display: table;
+    width: 100%;
+    padding: 8px 0;
+    border-bottom: 1px solid #eeede9;
+    font-size: 14px;
+    color: #1a1a1a;
+  }
+  .doc-item:last-child { border-bottom: none; }
+  .doc-dot-cell {
+    display: table-cell;
+    vertical-align: middle;
+    width: 16px;
+    padding-right: 10px;
+  }
+  .doc-dot {
+    display: inline-block;
+    width: 6px; height: 6px;
+    background: #1a1a1a;
+    border-radius: 50%;
+  }
+  .doc-text-cell {
+    display: table-cell;
+    vertical-align: middle;
+  }
+  .cta {
+    font-size: 14px;
+    color: #444;
+    line-height: 1.75;
+    margin-bottom: 32px;
+  }
+  .divider {
+    border: none;
+    border-top: 1px solid #eeede9;
+    margin: 0 0 24px;
+  }
+  .sign {
+    font-size: 14px;
+    color: #1a1a1a;
+    line-height: 1.8;
+  }
+  .sign-name {
+    font-weight: bold;
+    color: #1a1a1a;
+  }
+  .footer {
+    background: #f4f4f0;
+    padding: 20px 40px;
+    text-align: center;
+    font-family: 'Courier New', monospace;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    color: #aaa;
+  }
+</style>
+</head>
+<body>
+<div class="wrapper">
+  <div class="header">
+    <div class="header-label">Računovodstvo</div>
+    <div class="header-title">Manjkajoča dokumentacija</div>
+  </div>
+  <div class="body">
+    <div class="greeting">Spoštovani {name},</div>
+    <div class="intro">
+      Ob pregledu dokumentacije smo ugotovili, da nam manjkajo naslednji dokumenti:
+    </div>
+    <div class="doc-box">
+      <div class="doc-box-label">Manjkajoči dokumenti</div>
+      {missing_items}
+    </div>
+    <div class="cta">
+      Prosimo, da manjkajoče dokumente posredujete v najkrajšem možnem času.
+    </div>
+    <hr class="divider">
+    <div class="sign">
+      Lep pozdrav,<br>
+      <span class="sign-name">Računovodstvo</span>
+    </div>
+  </div>
+  <div class="footer">
+    Ta sporočilo je bilo poslano avtomatsko &mdash; prosimo, ne odgovarjajte nanj.
+  </div>
+</div>
+</body>
+</html>

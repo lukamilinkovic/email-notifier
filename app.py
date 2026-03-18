@@ -98,9 +98,9 @@ def preview():
             missing = get_missing_documents(row)
             if not missing:
                 continue
-            subject, body = build_missing_docs_message(name, missing)
+            subject, body, _ = build_missing_docs_message(name, missing)
         else:
-            subject, body = build_initial_notice_message(name)
+            subject, body, _ = build_initial_notice_message(name)
         previews.append({"name": name, "email": email, "subject": subject, "body": body})
     return jsonify(previews)
 
@@ -159,16 +159,16 @@ def send():
                     if not missing:
                         send_state["skipped"] += 1
                         continue
-                    subject, body = build_missing_docs_message(name, missing)
+                    subject, body, html_body = build_missing_docs_message(name, missing)
                 else:
                     missing = []
-                    subject, body = build_initial_notice_message(name)
+                    subject, body, html_body = build_initial_notice_message(name)
 
                 if dry_run:
                     send_state["log"].append({"status": "dry", "name": name, "email": email, "subject": subject, "body": body})
                     continue
 
-                status = sender.send(email, subject, body, name=name)
+                status = sender.send(email, subject, body, html_body=html_body, name=name)
                 log(name, email, mode, missing, status)
 
                 if status == "SENT":
